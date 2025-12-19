@@ -1,0 +1,125 @@
+# ============================================================================
+# xray-iplimit-blocker Configuration
+# Конфигурация xray-iplimit-blocker
+# ============================================================================
+
+# Path to IP limit violations log (created by 3x-ui panel)
+# Путь к логу нарушений IP лимитов (создаётся панелью 3x-ui)
+LogFile: "/var/log/3xipl.log"
+
+# Block duration in minutes (fallback if webhook doesn't return duration)
+# Длительность блокировки в минутах (если webhook не вернул duration)
+BlockDuration: 30
+
+# Firewall mode: iptables or nft
+# Режим файрвола: iptables или nft
+BlockMode: "iptables"
+
+# ============================================================================
+# Default Action / Действие по умолчанию
+# ============================================================================
+
+# Action when webhook is disabled or fails to respond
+# Действие, когда webhook выключен или не отвечает
+#
+# Options / Варианты:
+#   ban    - block the IP / заблокировать IP (default)
+#   ignore - log only, no blocking / только логировать
+#   warn   - log with warning / логировать с предупреждением
+DefaultAction: "ban"
+
+# ============================================================================
+# Username Processing / Обработка имени пользователя
+# ============================================================================
+
+# Regex to extract/transform username from email in logs
+# Регулярное выражение для обработки email из логов
+#
+# Must have ONE capture group () for the part to extract
+# Должен иметь ОДНУ группу захвата () для извлечения
+#
+# Examples / Примеры:
+#   "^(\\d+)\\.(.+)$"  - Marzban: "12345.username" → "username"
+#   "^prefix_(.+)"    - Remove prefix / убрать префикс: "prefix_user" → "user"
+#   "_tgid-(\\d+)"    - Telegram ID: "user_tgid-12345" → "12345"
+#   "^(.+)$"          - Keep as-is / оставить как есть (default)
+UsernameRegex: "^(.+)$"
+
+# ============================================================================
+# Webhook Settings / Настройки Webhook
+# ============================================================================
+
+# Enable sending violations to webhook
+# Включить отправку нарушений на webhook
+WebhookEnabled: false
+
+# Wait for webhook response BEFORE taking action
+# Ждать ответа от webhook ПЕРЕД действием
+#
+# true  - send request and wait for decision (ban/ignore/warn)
+#       - отправить запрос и ждать решение
+# false - use DefaultAction immediately, don't wait
+#       - использовать DefaultAction сразу, без ожидания
+WaitForWebhook: true
+
+# URL for webhook requests
+# URL для webhook-запросов
+WebhookURL: "https://your-api.com/webhook"
+
+# Response timeout in seconds (if timeout, falls back to DefaultAction)
+# Таймаут ответа в секундах (при таймауте используется DefaultAction)
+WebhookTimeout: 5
+
+# ============================================================================
+# Storage and Bypass / Хранение и исключения
+# ============================================================================
+
+# Directory for persistent data
+# Директория для хранения данных
+StorageDir: "/opt/iplimit-blocker"
+
+# IPs that should never be blocked
+# IP-адреса, которые никогда не блокировать
+BypassIPs:
+  - "127.0.0.1"
+  - "::1"
+
+# ============================================================================
+# Environment Variables / Переменные окружения (for 3x-ui integration)
+# ============================================================================
+# These override settings above when set:
+# Эти переменные переопределяют настройки выше:
+#
+# XUI_IP_WEBHOOK_ENABLE=true      - enable webhook / вкл webhook
+# XUI_IP_WAIT_WEBHOOK=true        - wait for response / ждать ответ
+# XUI_IP_WEBHOOK_URL=https://..   - webhook URL
+# XUI_IP_WEBHOOK_TIMEOUT=5        - timeout in seconds / таймаут
+# XUI_IP_DEFAULT_ACTION=ban       - default action / действие по умолчанию
+# XUI_FAIL2BAN_BANTIME=30         - block duration (min) / длительность бана
+# XUI_IP_LOG_FILE=/var/log/...    - log file path / путь к логам
+# XUI_IP_USERNAME_REGEX=...       - username regex
+
+# ============================================================================
+# Webhook API Format / Формат Webhook API
+# ============================================================================
+# 
+# Violation Request / Запрос при нарушении:
+# {
+#   "event": "ip_limit_exceeded",
+#   "client": {"email": "user@email.com"},
+#   "violation": {"ip": "1.2.3.4", "reason": "ip_limit", "timestamp": "..."},
+#   "server": "hostname"
+# }
+#
+# Expected Response / Ожидаемый ответ:
+# {"action": "ban", "duration": 1800}  - block for 30 min / бан 30 мин
+# {"action": "ignore"}                  - don't block / не блокировать
+# {"action": "warn"}                    - log warning only / только предупреждение
+#
+# Unblock Notification / Уведомление о разблокировке:
+# {
+#   "event": "ip_unblocked",
+#   "client": {"email": "user@email.com"},
+#   "unblock": {"ip": "1.2.3.4", "timestamp": "..."},
+#   "server": "hostname"
+# }
